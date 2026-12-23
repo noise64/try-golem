@@ -83,7 +83,8 @@ if (!process.env.KEEP_CACHE) rmSync(join(work, "compilation_cache"), { recursive
 if (!existsSync(join(work, "compilation_cache"))) {
   await step("image without compiled code", () => image("cold.erofs", { DEDUPE: "0" }))
   await withVm("cold.erofs", async (bake) => {
-    await step("compile the app", () => visit(bake))
+    await step("compile the app", () => bake("compile"))
+    await step("visit the app", () => visit(bake))
     await step("export the compiled code", () => bake("exportCache"))
   })
   execFileSync("tar", ["-xf", join(work, "compilation_cache.tar"), "-C", work])

@@ -32,6 +32,15 @@
       if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`)
       return response.text()
     },
+    // Waits for the compiled file rather than for a response: a slow machine takes longer than the 5 minutes that Golem
+    // gives an HTTP router's handler, and the compile goes on when a request gives up.
+    async compile() {
+      const response = vm.fetch("http://counter.localhost:9006/counters/web/value").then(() => {}, console.error)
+      for (const end = Date.now() + 15 * 60_000; Date.now() < end; await new Promise((r) => setTimeout(r, 2000))) {
+        if (await run(`find ${data}/blobs/compilation_cache -type f 2>/dev/null | head -1`)) return response
+      }
+      throw new Error("The app did not compile within 15 minutes")
+    },
     async exportCache() {
       await run(`tar -C ${data}/blobs -cf /tmp/cache.tar compilation_cache`)
       const size = Number(await run("stat -c %s /tmp/cache.tar"))
