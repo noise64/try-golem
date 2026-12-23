@@ -24,6 +24,8 @@ const load = async (path: string) => {
   return response as Response & { body: NonNullable<Response["body"]> }
 }
 
+const cacheName = "try-golem-vm"
+
 /**
  * Loads a large file, and keeps it in this browser for the next visit. The file's name changes with its content, so a kept
  * copy is never out of date, and any other kept file is from an older build.
@@ -31,7 +33,7 @@ const load = async (path: string) => {
 const loadKept = async (path: string): Promise<{ response: Awaited<ReturnType<typeof load>>; kept: boolean }> => {
   const url = new URL(`./vm/${path}`, location.href).href
   // The page also works without storage, such as when the browser has no room.
-  const cache = await caches.open("try-golem-vm").catch(() => undefined)
+  const cache = await caches.open(cacheName).catch(() => undefined)
   const kept = await cache?.match(url).catch(() => undefined)
   if (kept?.body) return { response: kept as Awaited<ReturnType<typeof load>>, kept: true }
   const response = await load(path)
@@ -45,6 +47,9 @@ const loadKept = async (path: string): Promise<{ response: Awaited<ReturnType<ty
   }
   return { response, kept: false }
 }
+
+/** A kept copy that does not start must not break the next visit too. */
+const forgetKept = Effect.promise(() => caches.delete(cacheName).catch(() => false))
 
 /** Reports the bytes that pass through, at most every 100 ms. */
 const counting = (report: (loaded: number) => void) => {
@@ -96,7 +101,7 @@ export class Vm extends Context.Service<Vm, {
         const total = Number(saved.headers.get("content-length"))
         const memory = saved.body.pipeThrough(counting((loaded) => report({ step: "download", loaded, total, kept }))).pipeThrough(new DecompressionStream("gzip"))
         return { disk: files.disk, snapshot: await openSnapshot(memory, () => report({ step: "start", loaded: 0, total: 0, kept })), kept }
-      })
+      }).pipe(Effect.tapError(() => forgetKept))
       const [session] = snapshot.ttys ?? []
       if (!session) return yield* Effect.die(new Error("The saved VM has no REPL session"))
       const kernel = yield* Effect.acquireRelease(
@@ -110,7 +115,7 @@ export class Vm extends Context.Service<Vm, {
           })
         ),
         (kernel) => Effect.sync(() => kernel.stop())
-      )
+      ).pipe(Effect.tapError(() => forgetKept))
       report({ step: "connect", loaded: 0, total: 0, kept })
       const spawn = (file: string, args: ReadonlyArray<string>, env: Record<string, string> = {}) =>
         attempt(() => kernel.spawn(file, [...args], { user: "root", cwd: appDirectory, env: { LANG: "C.UTF-8", COLORTERM: "truecolor", ...env } }))
