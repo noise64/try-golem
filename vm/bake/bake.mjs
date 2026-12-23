@@ -1,12 +1,15 @@
 // usage: node vm/bake/bake.mjs <work-dir>     (after vm/prepare-app.sh <work-dir>)
 // Runs the VM in headless Chrome to produce what the site serves, in <work-dir>/site:
-//   disk.erofs   the VM's disk, with the app already compiled for arm64
-//   snapshot.gz  the VM's memory, with Golem running and the REPL open
+//   disk-<hash>.erofs   the VM's disk, with the app already compiled for arm64
+//   snapshot-<hash>.gz  the VM's memory, with Golem running and the REPL open
+//   vm.json             names the two files. Their names change with their content, so caches never mix two builds.
 // Set CHROME to the browser's executable.
 import { execFileSync } from "node:child_process"
-import { appendFileSync, createReadStream, existsSync, mkdirSync, rmSync, statSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { appendFileSync, createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join, resolve } from "node:path"
+import { pipeline } from "node:stream/promises"
 import puppeteer from "puppeteer-core"
 
 const here = import.meta.dirname
@@ -44,7 +47,14 @@ const step = async (label, run) => {
   console.log(`${label}: ${((performance.now() - started) / 1000).toFixed(1)} s${result == null ? "" : ` (${result})`}`)
 }
 
+const sha256 = async (file) => {
+  const hash = createHash("sha256")
+  await pipeline(createReadStream(file), hash)
+  return hash.digest("hex")
+}
+
 async function withVm(image, use) {
+  const hash = await sha256(join(work, image))
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME, headless: true, protocolTimeout: 1_200_000, args: ["--no-sandbox"] })
   try {
     const page = await browser.newPage()
@@ -52,7 +62,7 @@ async function withVm(image, use) {
     await page.goto(`${origin}/bake.html`)
     await page.waitForFunction("window.bake")
     const bake = (name, ...args) => page.evaluate((name, args) => window.bake[name](...args), name, args)
-    await step(`boot ${image}`, () => bake("boot", `/image/${image}`))
+    await step(`boot ${image}`, () => bake("boot", { kind: "http", url: `${origin}/image/${image}`, sha256: hash }))
     await use(bake)
   } finally {
     await browser.close()
@@ -84,8 +94,13 @@ await withVm("disk.erofs", async (bake) => {
   await step("open the REPL", () => bake("openRepl"))
   await step("snapshot", () => bake("snapshot"))
 })
-for (const name of ["disk.erofs", "snapshot.gz"]) {
-  execFileSync("mv", [join(work, name), join(site, name)])
-  console.log(`${name}: ${(statSync(join(site, name)).size / 1e6).toFixed(0)} MB`)
+const publish = async (name, extension) => {
+  const file = join(work, `${name}.${extension}`)
+  const hash = await sha256(file)
+  const published = `${name}-${hash.slice(0, 16)}.${extension}`
+  execFileSync("mv", [file, join(site, published)])
+  console.log(`${published}: ${(statSync(join(site, published)).size / 1e6).toFixed(0)} MB`)
+  return { path: published, sha256: hash }
 }
+writeFileSync(join(site, "vm.json"), JSON.stringify({ disk: await publish("disk", "erofs"), snapshot: await publish("snapshot", "gz") }) + "\n")
 server.close()

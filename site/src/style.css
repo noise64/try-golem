@@ -1,13 +1,24 @@
-:root { font: 15px/1.5 system-ui, sans-serif; color: #1b1f24; background: #f6f7f9; }
+:root { font: 16px/1.5 system-ui, sans-serif; color: #1b1f24; background: #f6f7f9; -webkit-text-size-adjust: 100%; }
+* { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+main { max-width: 1200px; margin: 0 auto; padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
-.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-section { min-width: 0; background: #fff; border: 1px solid #dfe3e8; border-radius: 8px; padding: 1rem; }
-.wide { grid-column: 1 / -1; }
-iframe { width: 100%; height: 280px; border: 1px solid #dfe3e8; }
-pre { height: 230px; margin: 0; overflow: auto; font-size: 12px; white-space: pre-wrap; }
-button { font: inherit; margin-right: 0.5rem; padding: 0.25rem 0.7rem; }
-.terminal { height: 320px; background: #000; padding: 0.5rem; }
-@media (max-width: 800px) { .panels { grid-template-columns: 1fr; } .wide { grid-column: auto; } }
+header p { margin: 0.25rem 0 0; }
+header button { margin-top: 0.75rem; }
+p, blockquote { overflow-wrap: anywhere; }
+section { min-width: 0; background: #fff; border: 1px solid #dfe3e8; border-radius: 8px; padding: 0.75rem; }
+iframe { display: block; width: 100%; height: 280px; border: 1px solid #dfe3e8; }
+pre { height: 230px; margin: 0.75rem 0 0; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+button { font: inherit; min-height: 44px; padding: 0.25rem 0.9rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.panels { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.terminal { height: 320px; background: #000; overflow: hidden; }
+/* The fit addon subtracts the terminal's own padding, not its parent's. */
+.terminal .xterm { height: 100%; padding: 8px; }
+blockquote { margin: 0.5rem 0; padding: 0.5rem 0.8rem; background: #f6f7f9; border-left: 3px solid #2a6df4; user-select: all; }
+@media (min-width: 800px) {
+  .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide { grid-column: 1 / -1; }
+  section { padding: 1rem; }
+}

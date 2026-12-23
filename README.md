@@ -23,8 +23,8 @@ pnpm build
 pnpm preview                                  # http://localhost:8080/try-golem/
 ```
 
-Everything generated goes to `.build/` and `dist/`, which Git ignores. The page loads `disk.erofs` and `snapshot.gz` from
-`vm/` beside it, and `site/serve.mjs` serves them from `.build/site/`. A host must support range requests for the disk.
+Everything generated goes to `.build/` and `dist/`, which Git ignores. The page loads the saved VM from `vm/`
+beside it, and `site/serve.mjs` serves that from `.build/site/`. A host must support range requests for the disk.
 
 `vm:bake` spends most of its time compiling the app. `KEEP_CACHE=1` reuses the compiled code of the last bake, which is
 only valid when `vm:prepare` has not run since.

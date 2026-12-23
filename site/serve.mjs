@@ -10,6 +10,7 @@ const types = { html: "text/html", js: "text/javascript", mjs: "text/javascript"
 const port = Number(process.argv[2] ?? process.env.PORT ?? 8080)
 createServer((request, response) => {
   const path = normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname))
+  if (path === "/" || path === "/try-golem") return void response.writeHead(302, { location: "/try-golem/" }).end()
   const inside = path.startsWith("/try-golem/") ? path.slice("/try-golem/".length) || "index.html" : undefined
   const file = inside?.startsWith("vm/") ? join(root, ".build/site", inside.slice(3)) : inside && join(root, "dist", inside)
   const stats = file && statSync(file, { throwIfNoEntry: false })
