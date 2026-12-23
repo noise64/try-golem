@@ -1,12 +1,12 @@
-name: Publish the site
+# Every push builds the site. A version tag, such as v0.1.0, publishes it.
+name: Build and publish the site
 
 on:
   push:
-    branches: [main, counter-demo]
-  workflow_dispatch:
 
 concurrency:
-  group: pages
+  group: ${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: read
@@ -33,7 +33,6 @@ jobs:
       - name: Build the VM
         if: steps.vm.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq erofs-utils
           CHECK=$PWD/vm/check-http.sh pnpm vm:prepare
           CHROME=$(command -v google-chrome) pnpm vm:bake
       - run: pnpm build
@@ -43,6 +42,7 @@ jobs:
           path: dist
 
   publish:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     needs: build
     runs-on: ubuntu-26.04
     permissions:

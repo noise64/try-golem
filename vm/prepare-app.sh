@@ -19,6 +19,9 @@ for _ in $(seq 180); do curl -sf http://127.0.0.1:9881/healthcheck >/dev/null &&
 cd "$app"
 clean golem deploy --yes
 clean golem repl --yes --script 'console.log("repl ready")'
-if [ -n "${CHECK:-}" ]; then "$CHECK"; fi
+if [ -n "${CHECK:-}" ]; then
+  "$CHECK"
+  clean golem agent delete --yes 'CounterAgent("check")'   # the check's own agent does not belong in the demo
+fi
 kill $server; wait $server 2>/dev/null || true; trap - EXIT
 rm -rf "$work/data/blobs/compilation_cache"   # x86_64 code; the VM compiles its own

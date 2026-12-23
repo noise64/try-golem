@@ -35,5 +35,10 @@ echo "try-golem-$GOLEM_VERSION-$(sudo find "$root" -type f -printf '%P %s\n' | s
 sudo chown -R root:root "$root/opt" "$root/etc/ssl" "$root/usr/local"
 rm -f "$out"
 if [ "${DEDUPE:-1}" = 1 ]; then opts=-Ededupe; else opts=--workers=$(nproc); fi   # deduplication is single-threaded and slow
-sudo mkfs.erofs --quiet -L kwroot -zzstd,level=9 -C131072 "$opts" "$out" "$root"
+# In a container, for one version everywhere: with -Ededupe, erofs-utils 1.9.1 writes an empty image and
+# reports success. dump.erofs also reports success for a missing file, so its output is checked.
+docker run --rm -v "$root:/root-fs:ro" -v "$(dirname "$out"):/out" "$DEBIAN_X86_64_IMAGE" sh -ec "
+  apt-get update -qq && apt-get install -yqq erofs-utils >/dev/null 2>&1
+  mkfs.erofs --quiet -L kwroot -zzstd,level=9 -C131072 $opts /out/$(basename "$out") /root-fs
+  dump.erofs --path=/usr/local/bin/golem /out/$(basename "$out") | grep -q 'regular file'"
 sudo chown "$(id -u)" "$out"; ls -l "$out"
