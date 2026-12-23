@@ -3,6 +3,8 @@ import { Command, Component, Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { FitAddon } from "@xterm/addon-fit"
 import { Terminal } from "@xterm/xterm"
+import guardian from "./guardian.webp"
+import logo from "./golem.svg"
 import { isolating } from "./Isolation.ts"
 import { VmSession } from "./VmSession.ts"
 
@@ -52,7 +54,12 @@ const AttachRepl = Mount.make("AttachRepl", {}, (node: HTMLElement) =>
   Effect.gen(function*() {
     const { repl } = yield* Effect.flatMap(VmSession, (session) => Effect.orDie(session.vm))
     const terminal = yield* Effect.acquireRelease(
-      Effect.sync(() => new Terminal({ convertEol: false, fontSize: 13, cursorBlink: true })),
+      Effect.sync(() => new Terminal({
+        convertEol: false,
+        fontSize: 13,
+        cursorBlink: true,
+        theme: { background: "#201f1c", foreground: "#faf9f3", cursor: "#ff6428", selectionBackground: "#6b675d" }
+      })),
       (terminal) => Effect.sync(() => terminal.dispose())
     )
     const fit = new FitAddon()
@@ -75,6 +82,13 @@ const AttachRepl = Mount.make("AttachRepl", {}, (node: HTMLElement) =>
     return Component.noop
   })
 )
+
+const golem = "https://golem.cloud/"
+const links = [
+  ["golem.cloud", golem],
+  ["Docs", "https://learn.golem.cloud"],
+  ["GitHub", "https://github.com/golemcloud/golem"]
+] as const
 
 const commands = [
   ["Call the agent", `golem agent invoke 'CounterAgent("web")' increment`],
@@ -108,42 +122,84 @@ const AppNoDeps = Html.component({
     ClickedCommand: ($, { command }) => $.evolve({ output: `$ ${command}\n` }).run(RunCommand.make({ command })),
     CompletedRunCommand: ($, { output }) => $.evolve({ output: (shown) => shown + plain(output) })
   },
-  view: (h, model) =>
-    h.main(
+  view: (h, model) => {
+    const kicker = (label: string) => h.p.class("kicker").children(label)
+    const arrow = (sign: string) => h.span.attr("aria-hidden", "true").children(sign)
+    return h.div(
       h.header(
-        h.h1("Try Golem"),
-        h.p.attr("role", "status").children(Status.match(model.status, {
-          Idle: () => "Golem runs in this tab. Starting it downloads over 200 MB and needs about 3 GB of memory, so some phones cannot run it.",
-          Starting: () => "Starting Golem in your browser…",
-          Ready: ({ seconds }) => `Golem is running in this tab. It started in ${seconds.toFixed(1)} s.`,
-          Failed: ({ reason }) => `Golem did not start. ${reason}`
-        })),
-        model.status._tag === "Idle" ? h.button.on("click", AppMessage.ClickedStart()).children("Start Golem") : null
-      ),
-      model.status._tag === "Ready"
-        ? h.div.class("panels").children(
-          h.section(h.h2("A web page served by Golem"), h.iframe.attr("title", "Deployed web page").attr("src", "./http/counter.localhost/app/")),
-          h.section(
-            h.h2("Commands"),
-            h.div.class("buttons").children(commands.map(([label, command]) =>
-              h.button.key(label).disabled(h.isRunning(RunCommand)).on("click", AppMessage.ClickedCommand({ command })).children(label)
-            )),
-            h.pre(model.output)
-          ),
-          h.section.class("wide").children(h.h2("REPL"), h.div.class("terminal").onMount(AttachRepl()))
+        h.div.class("frame bar").children(
+          h.a.class("brand").attr("href", golem).children(h.img.attr("src", logo).attr("alt", "Golem").attr("width", "140")),
+          h.nav.attr("aria-label", "Main").children(links.map(([label, href]) => h.a.key(label).attr("href", href).children(label, arrow(" ↗")))),
+          h.a.class("button small").attr("href", `${golem}#start`).children("Start building", arrow("→"))
         )
-        : null,
-      h.section.attr("id", "for-agents").children(
-        h.h2("Let your coding agent try it"),
-        h.p("Give this prompt to an agent whose browser tool can run JavaScript in a tab:"),
-        h.blockquote(agentPrompt),
-        h.p("Agents: this page has a JavaScript API. Run ", h.code("await tryGolem.ready"), ", then read ", h.code("tryGolem.help"), ". The same text is in ", h.a.attr("href", "./llms.txt").children("llms.txt"), ".")
+      ),
+      h.main(
+        h.section.class("frame hero").children(
+          h.div(
+            kicker("Golem in your browser"),
+            h.h1("Try Golem ", h.em("in this tab.")),
+            h.p.class("lead").children("A real Golem server runs in a small Linux machine inside this page. Call an agent, read its history, and reload to start over."),
+            h.p.class(`status ${model.status._tag.toLowerCase()}`).attr("role", "status").children(Status.match(model.status, {
+              Idle: () => "Starting downloads over 200 MB and needs about 3 GB of memory, so some phones cannot run it.",
+              Starting: () => "Starting Golem. The first visit downloads over 200 MB.",
+              Ready: ({ seconds }) => `Golem 1.6.5 is running. It started in ${seconds.toFixed(1)} s.`,
+              Failed: ({ reason }) => `Golem did not start. ${reason}`
+            })),
+            model.status._tag === "Idle"
+              ? h.button.class("button orange").on("click", AppMessage.ClickedStart()).children("Start Golem", arrow("→"))
+              : null
+          ),
+          h.img.class("guardian").attr("src", guardian).attr("alt", "The Golem mascot holds a floating orange cube above the mountains.")
+        ),
+        model.status._tag === "Ready"
+          ? h.div.class("frame split").children(
+            h.section(
+              kicker("HTTP deployment"),
+              h.h2("A page served by Golem"),
+              h.p("Golem hosts this page and the API behind its buttons."),
+              h.iframe.attr("title", "Deployed web page").attr("src", "./http/counter.localhost/app/")
+            ),
+            h.section(
+              kicker("Command line"),
+              h.h2("The same agent, from the CLI"),
+              h.p("Each button runs the golem command it prints."),
+              h.div.children(
+                h.div.class("buttons").children(commands.map(([label, command]) =>
+                  h.button.key(label).class("button outline small").disabled(h.isRunning(RunCommand)).on("click", AppMessage.ClickedCommand({ command })).children(label)
+                )),
+                h.pre.attr("tabindex", "0").attr("aria-label", "Command output").children(model.output)
+              )
+            )
+          )
+          : null,
+        model.status._tag === "Ready"
+          ? h.section.class("frame pad").children(
+            kicker("REPL"),
+            h.h2("Call it from TypeScript"),
+            h.p("Type ", h.code(`await (await CounterAgent.get("web")).add(5)`), " and press Enter."),
+            h.div.class("repl").onMount(AttachRepl())
+          )
+          : null,
+        h.section.class("frame pad").attr("id", "for-agents").children(
+          kicker("For coding agents"),
+          h.h2("Let your agent try it"),
+          h.p("Give this prompt to an agent whose browser tool can run JavaScript in a tab:"),
+          h.blockquote(agentPrompt),
+          h.p("Agents: this page has a JavaScript API. Run ", h.code("await tryGolem.ready"), ", then read ", h.code("tryGolem.help"), ". The same text is in ", h.a.attr("href", "./llms.txt").children("llms.txt"), ".")
+        )
       ),
       h.footer(
-        "The VM is ", h.a.attr("href", "https://github.com/pithings/unkernel").children("unkernel"), ", which includes the Linux kernel. ",
-        h.a.attr("href", "./licenses/unkernel.txt").children("Licenses and sources")
+        h.div.class("frame bar").children(
+          h.a.class("brand").attr("href", golem).children(h.img.attr("src", logo).attr("alt", "Golem").attr("width", "104")),
+          links.map(([label, href]) => h.a.key(label).attr("href", href).children(label, arrow(" ↗")))
+        ),
+        h.p.class("frame notice").children(
+          "The machine in this page is ", h.a.attr("href", "https://github.com/pithings/unkernel").children("unkernel"), ", which includes the Linux kernel. ",
+          h.a.attr("href", "./licenses/unkernel.txt").children("Licenses and sources")
+        )
       )
     )
+  }
 })
 
 export const App = AppNoDeps.pipe(Component.provide(Layer.mergeAll(StartVm.layer, RunCommand.layer).pipe(Layer.provideMerge(VmSession.layer))))

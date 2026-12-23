@@ -1,25 +1,101 @@
-:root { font: 16px/1.5 system-ui, sans-serif; color: #1b1f24; background: #f6f7f9; -webkit-text-size-adjust: 100%; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-main { max-width: 1200px; margin: 0 auto; padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-h1 { margin: 0; font-size: 1.6rem; }
-h2 { margin: 0 0 0.5rem; font-size: 1rem; }
-header p { margin: 0.25rem 0 0; }
-header button { margin-top: 0.75rem; }
-p, blockquote { overflow-wrap: anywhere; }
-section { min-width: 0; background: #fff; border: 1px solid #dfe3e8; border-radius: 8px; padding: 0.75rem; }
-iframe { display: block; width: 100%; height: 280px; border: 1px solid #dfe3e8; }
-pre { height: 230px; margin: 0.75rem 0 0; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-button { font: inherit; min-height: 44px; padding: 0.25rem 0.9rem; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-footer { font-size: 0.85rem; color: #57606a; }
-.panels { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-.terminal { height: 320px; background: #000; overflow: hidden; }
+/* golem.cloud's design: values and component rules from website/brandkit.md in golemcloud/golem. */
+:root {
+  --ink: #211f19;
+  --muted: #595851;
+  --rule: #dcdad1;
+  --orange: #ff6428;
+  --ember: #ba3e0d;
+  --paper: #faf9f4;
+  --code: #201f1c;
+  --edge: clamp(22px, 5vw, 76px);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--paper); color: var(--ink); font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+body { letter-spacing: -0.012em; }
+p { color: var(--muted); overflow-wrap: anywhere; }
+a { color: var(--ember); transition: color 120ms ease; }
+p a { text-decoration: underline; text-underline-offset: 0.17em; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 3px solid #247ab0; outline-offset: 4px; }
+h1, h2 { font-weight: 500; line-height: 1.05; text-wrap: balance; }
+h1 { font-size: clamp(42px, 5.6vw, 76px); letter-spacing: -0.065em; line-height: 1.01; }
+h1 em { font: italic 400 0.89em/1.02 Georgia, "Times New Roman", serif; }
+h2 { font-size: clamp(26px, 2.5vw, 34px); letter-spacing: -0.046em; margin-bottom: 12px; }
+code { font: 0.88em var(--mono); color: var(--ember); background: #fffefa; border: 1px solid var(--rule); border-radius: 4px; padding: 0.12em 0.4em; }
+
+/* The page frame: thin rails with small crosses where the rules meet. */
+.frame { position: relative; width: min(1320px, 95%); margin: auto; border-inline: 1px solid var(--rule); }
+.frame + .frame { border-top: 1px solid var(--rule); }
+.frame::before, .frame::after {
+  content: ""; position: absolute; top: -6px; left: -6px; width: 11px; height: 11px; z-index: 1; pointer-events: none;
+  background: linear-gradient(#817f76 0 0) center/100% 1px no-repeat, linear-gradient(#817f76 0 0) center/1px 100% no-repeat;
+}
+.frame::after { left: auto; right: -6px; }
+header, footer { border-block: 1px solid var(--rule); }
+.bar { display: flex; align-items: center; gap: 28px; height: 80px; padding: 0 calc(var(--edge) * 0.7); font-size: 15px; font-weight: 500; }
+.bar a:not(.button) { color: var(--ink); text-decoration: none; }
+.bar a:not(.button):hover { color: var(--ember); }
+.bar nav { display: flex; gap: 28px; }
+.brand { margin-right: auto; }
+.brand img { display: block; height: auto; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 24px; min-height: 52px; padding: 0 23px; font-family: inherit; font-size: 16px; font-weight: 550; line-height: 1.2; color: #fff; background: var(--ink); border: 1px solid transparent; border-radius: 7px; text-decoration: none; cursor: pointer; transition: background 0.18s, color 0.18s; }
+.button span { font: 22px/1 Arial; }
+.button:hover { background: #3d3934; color: #fff; }
+.button.small { min-height: 44px; padding: 0 17px; gap: 14px; font-size: 14px; }
+.button.orange { background: var(--orange); color: #1f140f; }
+.button.orange:hover { background: #f45316; color: #100a06; }
+.button.outline { background: none; border-color: #bcbab1; color: var(--ink); }
+.button.outline:hover { background: #fffefa; border-color: var(--muted); }
+.button:disabled { opacity: 0.5; cursor: progress; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.kicker { display: flex; align-items: center; gap: 11px; margin-bottom: 20px; color: var(--ink); font: 500 12px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; }
+.kicker::before { content: ""; width: 10px; height: 10px; background: var(--orange); }
+.pad { padding: clamp(40px, 5vw, 64px) var(--edge); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr); gap: 4%; align-items: center; padding: clamp(36px, 4vw, 56px) var(--edge); }
+.hero .guardian { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.lead { max-width: 44ch; margin-top: 20px; font-size: clamp(18px, 1.47vw, 21px); line-height: 1.5; letter-spacing: -0.02em; }
+.status { display: flex; gap: 11px; max-width: 62ch; margin-top: 24px; color: var(--ink); font-weight: 500; }
+.status::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 0.45em; background: #bcbab1; transform: rotate(45deg); }
+.status.starting::before { background: var(--orange); animation: pulse 1.2s ease-in-out infinite alternate; }
+.status.ready::before { background: #236746; }
+.status.failed::before { background: var(--ember); }
+.status + .button { margin-top: 24px; }
+@keyframes pulse { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .status.starting::before { animation: none; } }
+
+/* Both columns share rows, so their headings and bodies line up when one wraps. */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto) 1fr; }
+.split > section { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; padding: clamp(40px, 5vw, 64px) calc(var(--edge) * 0.7) clamp(40px, 5vw, 64px) var(--edge); }
+.split > section + section { padding-inline: calc(var(--edge) * 0.7) var(--edge); border-left: 1px solid var(--rule); }
+.split > section > :last-child { margin-top: 24px; }
+iframe { display: block; width: 100%; height: 330px; background: #fff; border: 1px solid var(--rule); border-radius: 8px; }
+pre, .repl { background: var(--code); color: #faf9f3; border-radius: 8px; }
+pre { height: 274px; margin-top: 12px; padding: 16px 18px; overflow: auto; font: 12px/1.6 var(--mono); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.repl { height: 380px; margin-top: 24px; overflow: hidden; }
 /* The fit addon subtracts the terminal's own padding, not its parent's. */
-.terminal .xterm { height: 100%; padding: 8px; }
-blockquote { margin: 0.5rem 0; padding: 0.5rem 0.8rem; background: #f6f7f9; border-left: 3px solid #2a6df4; user-select: all; }
-@media (min-width: 800px) {
-  .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wide { grid-column: 1 / -1; }
-  section { padding: 1rem; }
+.repl .xterm { height: 100%; padding: 14px; letter-spacing: 0; }
+.repl .xterm .xterm-viewport { background-color: var(--code); }
+blockquote { margin: 20px 0; padding: clamp(18px, 2.4vw, 30px); border: 1px solid var(--rule); border-radius: 8px; overflow-wrap: anywhere; user-select: all; background: radial-gradient(#cecac0 0.85px, transparent 1px) 0 0/13px 13px, #f1efe7; }
+.notice { padding: 20px calc(var(--edge) * 0.7); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .bar { height: 66px; padding: 0 14px; }
+  .bar nav { display: none; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero .guardian { display: none; }
+  .split, .split > section { display: block; }
+  .split > section, .split > section + section { padding-inline: var(--edge); }
+  .split > section + section { border-left: 0; border-top: 1px solid var(--rule); }
+  footer .bar { height: auto; flex-wrap: wrap; gap: 16px 24px; padding: 24px 22px; font-size: 14px; }
+  footer .bar a { padding-block: 6px; }
+  footer .brand { flex-basis: 100%; }
+}
+@media (max-width: 720px) { .frame { width: calc(100% - 24px); } }
+@media (max-width: 370px) {
+  .bar { padding: 0 8px; }
+  header .brand img { width: 104px; }
+  .bar .button { gap: 8px; padding: 0 12px; }
 }

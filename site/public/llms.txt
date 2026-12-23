@@ -1,5 +1,7 @@
 # Try Golem
 
+Golem is a cloud for apps and AI agents: https://golem.cloud (for agents: https://golem.cloud/llms.txt).
+
 This page runs a Golem 1.6.5 server and a small TypeScript app inside a Linux VM in the browser tab. Nothing leaves the
 tab, and reloading the page resets it. The app is in /opt/try-golem/app: a durable CounterAgent (src/counter-agent.ts), a
 web page (web/, src/web-router.ts) and its manifest (golem.yaml).
