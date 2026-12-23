@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Golem counter</title>
+    <!-- The gateway serves /app without a trailing slash, so relative URLs need a base. -->
+    <script>document.head.append(Object.assign(document.createElement('base'), { href: location.pathname.replace(/\/?$/, '/') }))</script>
+    <link rel="stylesheet" href="assets/style.css" />
+    <script type="module" src="assets/app.js"></script>
+  </head>
+  <body>
+    <h1>Counter <output id="value">…</output></h1>
+    <p><button id="increment">Increment</button> <button id="stream">Stream</button> <a href="about">About</a></p>
+    <pre id="log"></pre>
+  </body>
+</html>

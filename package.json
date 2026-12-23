@@ -1,0 +1,25 @@
+{
+  "name": "try-golem",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "vm:prepare": "vm/prepare-app.sh .build",
+    "vm:bake": "node vm/bake/bake.mjs .build",
+    "dev": "vite site",
+    "build": "tsc -p site && vite build site",
+    "preview": "node site/serve.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "effect": "4.2.1",
+    "unkernel": "0.3.0-261211-8c60aa6"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0",
+    "typescript": "^5.9.3",
+    "vite": "8.4.5"
+  }
+}

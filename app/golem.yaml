@@ -1,0 +1,51 @@
+# Schema for IDEA:
+# $schema: https://schema.golem.cloud/app/golem/1.6.0/golem.schema.json
+# Schema for vscode-yaml:
+# yaml-language-server: $schema=https://schema.golem.cloud/app/golem/1.6.0/golem.schema.json
+
+# Field reference: https://learn.golem.cloud/app-manifest#field-reference
+# Creating HTTP APIs: https://learn.golem.cloud/invoke/making-custom-apis
+
+manifestVersion: 1.6.0
+
+app: counter
+
+version:
+  git:
+    tagPattern: "v*"
+    hashFallback: true
+    staticFallback: "v0.0.0"
+
+environments:
+  local:
+    server: local
+    version:
+      git:
+        allowDirty: true
+  cloud:
+    server: cloud
+    deployment:
+      versionCheck: true
+components:
+  counter:ts-main:
+    dir: ""
+    templates: ts
+agents:
+  WebRouter:
+    files:
+      - sourcePath: ./web/index.html
+        targetPath: /public/index.html
+        permissions: read-only
+      - sourcePath: ./web/style.css
+        targetPath: /public/assets/style.css
+        permissions: read-only
+      - sourcePath: ./web/app.js
+        targetPath: /public/assets/app.js
+        permissions: read-only
+httpApi:
+  deployments:
+    local:
+    - subdomain: counter
+      agents:
+        CounterAgent: {}
+        WebRouter: {}

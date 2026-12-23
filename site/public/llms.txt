@@ -1,0 +1,27 @@
+# Try Golem
+
+This page runs a Golem 1.6.5 server and a small TypeScript app inside a Linux VM in the browser tab. Nothing leaves the
+tab, and reloading the page resets it. The app is in /opt/try-golem/app: a durable CounterAgent (src/counter-agent.ts), a
+web page (web/, src/web-router.ts) and its manifest (golem.yaml).
+
+The page's JavaScript API, for agents that can evaluate scripts in the tab:
+
+- await tryGolem.ready                      Resolves when Golem is running.
+- await tryGolem.run(command)               Runs a bash command in the app's directory. Returns { done, exitCode, stdout,
+                                            stderr }. After 20 seconds it returns { done: false, job } instead.
+- await tryGolem.wait(job)                  Waits up to 20 more seconds for a job, and returns the same shapes.
+- await tryGolem.readFile(path)             Returns a file's text. Relative paths start at the app's directory.
+- await tryGolem.writeFile(path, text)      Replaces a file.
+- await tryGolem.request(path, init)        Calls the app's HTTP deployment. Returns { status, headers, body }.
+
+Commands to start with:
+
+- golem agent list
+- golem agent invoke 'CounterAgent("web")' increment
+- golem agent oplog 'CounterAgent("web")'
+- golem --help
+
+HTTP routes: GET /counters/{name}/value, POST /counters/{name}/increment, GET /app
+
+Deploying an edit with `golem deploy --yes` takes about 10 minutes, because the VM builds and compiles the component itself.
+The deployed version keeps working meanwhile.

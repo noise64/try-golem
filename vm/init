@@ -1,0 +1,6 @@
+#!/bin/bash
+# PID 1 of the VM: bring up unkernel's layer and loopback, then keep its terminal server (exec, spawn, fetch) running.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin HOME=/root
+/usr/lib/kw/rc
+/run/kw-lower/bin/busybox ip link set lo up
+while :; do /usr/bin/kwbox tty serve </dev/null; sleep 1; done
