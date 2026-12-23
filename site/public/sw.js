@@ -6,6 +6,7 @@
 //    (src/Relay.ts) and streams the response back over a MessagePort, one chunk per "pull".
 const base = new URL(self.registration.scope).pathname
 const guest = new RegExp(`^(${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:http/([a-z0-9.-]+)|port/([0-9]+)))(/.*)?$`)
+const disk = /\/vm\/disk-[0-9a-f]+\.erofs$/
 const isolation = {
   "cross-origin-opener-policy": "same-origin",
   "cross-origin-embedder-policy": "require-corp",
@@ -29,8 +30,9 @@ async function answer(event, url) {
   const client = event.request.mode === "navigate" ? undefined : await self.clients.get(event.clientId)
   const owner = client && guest.exec(new URL(client.url).pathname)
   if (owner) return relay(event, owner, url.pathname + url.search)
-  // Partial responses pass through untouched: the page reads the disk image with range requests.
-  return isolated(await fetch(event.request))
+  // The page reads the VM's disk with range requests, whose partial responses pass through untouched. The disk's name
+  // changes with its content, so what the browser has of it is used without asking the host again.
+  return isolated(await (disk.test(url.pathname) ? fetch(event.request, { cache: "force-cache" }) : fetch(event.request)))
 }
 
 function isolated(response) {

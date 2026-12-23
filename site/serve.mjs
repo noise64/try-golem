@@ -1,6 +1,6 @@
 // usage: node site/serve.mjs [port]
 // Serves dist/ below /try-golem/ and the VM's files below /try-golem/vm/, as a static host such as GitHub Pages does:
-// with range requests, and without isolation headers.
+// with range requests and the same caching headers, and without isolation headers.
 import { createReadStream, statSync } from "node:fs"
 import { createServer } from "node:http"
 import { join, normalize } from "node:path"
@@ -18,7 +18,10 @@ createServer((request, response) => {
   const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? "")
   const start = range ? Number(range[1]) : 0
   const end = range?.[2] ? Math.min(Number(range[2]), stats.size - 1) : stats.size - 1
+  const caching = { etag: `"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`, "cache-control": "max-age=600" }
+  if (request.headers["if-none-match"] === caching.etag) return void response.writeHead(304, caching).end()
   response.writeHead(range ? 206 : 200, {
+    ...caching,
     "content-type": types[file.split(".").pop()] ?? "application/octet-stream",
     "accept-ranges": "bytes",
     "content-length": end - start + 1,

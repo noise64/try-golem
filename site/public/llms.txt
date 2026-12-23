@@ -8,8 +8,8 @@ web page (web/, src/web-router.ts) and its manifest (golem.yaml).
 
 The page's JavaScript API, for agents that can evaluate scripts in the tab:
 
-- await tryGolem.start()                    Starts Golem and returns { done: true } when it runs. It downloads about 200 MB,
-                                            so after 20 seconds it returns { done: false }: call it again to keep waiting.
+- await tryGolem.start()                    Starts Golem and returns { done: true } when it runs. The first time it downloads
+                                            about 200 MB, so after 20 seconds it returns { done: false }: call it again to keep waiting.
                                             A first visit reloads the page once. If this fails or tryGolem is missing, try
                                             again after a few seconds.
 - await tryGolem.run(command)               Runs a bash command in the app's directory. Returns { done, exitCode, stdout,

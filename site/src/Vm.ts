@@ -21,6 +21,28 @@ const load = async (path: string) => {
   return response as Response & { body: NonNullable<Response["body"]> }
 }
 
+/**
+ * Loads a large file, and keeps it in this browser for the next visit. The file's name changes with its content, so a kept
+ * copy is never out of date, and any other kept file is from an older build.
+ */
+const loadKept = async (path: string): Promise<{ response: Awaited<ReturnType<typeof load>>; kept: boolean }> => {
+  const url = new URL(`./vm/${path}`, location.href).href
+  // The page also works without storage, such as when the browser has no room.
+  const cache = await caches.open("try-golem-vm").catch(() => undefined)
+  const kept = await cache?.match(url).catch(() => undefined)
+  if (kept?.body) return { response: kept as Awaited<ReturnType<typeof load>>, kept: true }
+  const response = await load(path)
+  if (cache) {
+    const copy = response.clone()
+    const keep = async () => {
+      for (const old of await cache.keys()) await cache.delete(old)
+      await cache.put(url, copy)
+    }
+    keep().catch((error) => console.warn("The saved machine was not kept for the next visit.", error))
+  }
+  return { response, kept: false }
+}
+
 /** Reports the bytes that pass through, at most every 100 ms. */
 const counting = (report: (loaded: number) => void) => {
   let loaded = 0, reported = 0
@@ -62,21 +84,21 @@ export class Vm extends Context.Service<Vm, {
   static readonly layer = (report: (progress: Progress) => void) => Layer.effect(
     Vm,
     Effect.gen(function*() {
-      const { disk, snapshot } = yield* attempt(async () => {
-        report({ step: "download", loaded: 0, total: 0 })
+      const { disk, snapshot, kept } = yield* attempt(async () => {
+        report({ step: "download", loaded: 0, total: 0, kept: false })
         const files = await (await load("vm.json")).json() as Files
-        const saved = await load(files.snapshot.path)
+        const { response: saved, kept } = await loadKept(files.snapshot.path)
         const total = Number(saved.headers.get("content-length"))
         const bytes = await new Response(
-          saved.body.pipeThrough(counting((loaded) => report({ step: "download", loaded, total }))).pipeThrough(new DecompressionStream("gzip"))
+          saved.body.pipeThrough(counting((loaded) => report({ step: "download", loaded, total, kept }))).pipeThrough(new DecompressionStream("gzip"))
         ).arrayBuffer()
-        report({ step: "unpack", loaded: 0, total: 0 })
+        report({ step: "unpack", loaded: 0, total: 0, kept })
         await painted()
-        return { disk: files.disk, snapshot: decodeSnapshot(new Uint8Array(bytes)) }
+        return { kept, disk: files.disk, snapshot: decodeSnapshot(new Uint8Array(bytes)) }
       })
       const [session] = snapshot.ttys ?? []
       if (!session) return yield* Effect.die(new Error("The saved VM has no REPL session"))
-      report({ step: "start", loaded: 0, total: 0 })
+      report({ step: "start", loaded: 0, total: 0, kept })
       const kernel = yield* Effect.acquireRelease(
         attempt(() =>
           createKernel({
@@ -89,7 +111,7 @@ export class Vm extends Context.Service<Vm, {
         ),
         (kernel) => Effect.sync(() => kernel.stop())
       )
-      report({ step: "connect", loaded: 0, total: 0 })
+      report({ step: "connect", loaded: 0, total: 0, kept })
       const spawn = (file: string, args: ReadonlyArray<string>, env: Record<string, string> = {}) =>
         attempt(() => kernel.spawn(file, [...args], { user: "root", cwd: appDirectory, env: { LANG: "C.UTF-8", COLORTERM: "truecolor", ...env } }))
       const [repl, shell] = yield* Effect.all([

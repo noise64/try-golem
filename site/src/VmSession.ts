@@ -26,7 +26,7 @@ export class VmSession extends Context.Service<VmSession, {
       yield* isolated.pipe(Effect.catch(failed), Effect.forkScoped)
 
       const start = yield* Effect.cached(Effect.gen(function*() {
-        yield* set(Status.Starting({ progress: { step: "download", loaded: 0, total: 0 } }))
+        yield* set(Status.Starting({ progress: { step: "download", loaded: 0, total: 0, kept: false } }))
         remember()
         yield* isolated
         const started = performance.now()

@@ -10,7 +10,7 @@ const labels: Record<Progress["step"], string> = {
 }
 const megabytes = (bytes: number) => (bytes / 1e6).toFixed(0)
 
-export const bootView = <M>(h: Html.H<M>, { step, loaded, total }: Progress) => {
+export const bootView = <M>(h: Html.H<M>, { step, loaded, total, kept }: Progress) => {
   const current = steps.indexOf(step)
   const known = step === "download" && total > 0
   // The download is most of the wait, so it gets most of the bar.
@@ -27,7 +27,7 @@ export const bootView = <M>(h: Html.H<M>, { step, loaded, total }: Progress) => 
         h.ol(steps.map((name, i) =>
           h.li.key(name).class(i < current ? "done" : i === current ? "active" : "waiting").children(
             h.span.class("mark").attr("aria-hidden", "true"),
-            labels[name],
+            name === "download" && kept ? "Load the machine kept in this browser" : labels[name],
             name === "download" && i === current ? h.span.class("amount").children(known ? `${megabytes(loaded)} of ${megabytes(total)} MB` : "") : null
           )
         ))
