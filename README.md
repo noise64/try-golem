@@ -12,7 +12,7 @@ deployed and the REPL is open.
 
 ## Build and run
 
-You need an x86_64 Linux machine with Docker, sudo, `erofs-utils`, `jq`, Node 24, pnpm and Chrome. The build needs about
+You need an x86_64 Linux machine with Docker, sudo, `jq`, Node 24, pnpm and Chrome. The build needs about
 10 GB of free disk space and takes about 15 minutes.
 
 ```sh
@@ -31,14 +31,16 @@ only valid when `vm:prepare` has not run since.
 
 ## Publish
 
-`.github/workflows/pages.yml` builds everything on GitHub and publishes it to GitHub Pages. It builds the VM again only when
-`app/`, `vm/` or the lockfile changes. The page asks search engines not to list it.
+`.github/workflows/pages.yml` builds everything on GitHub for each push. It publishes to GitHub Pages only for a version
+tag, such as `v0.1.0`. It builds the VM again only when `app/`, `vm/` or the lockfile changes. The page asks search engines not to list it.
 
 ## How it works
 
 - `site/public/sw.js` adds the cross-origin isolation headers that the VM's shared memory needs, so any static host works.
 - The same service worker serves the app's HTTP deployment at `http/counter.localhost/` below the page. It passes each
-  request to the page, and the page sends it to port 9006 in the VM.
+  request to the page, and the page sends it to port 9006 in the VM. Any other server in the VM is at `port/<port>/`.
+- The oplog view is Golem's own viewer, `golem agent oplog <agent> --serve`. The page restyles it and turns on its follow mode.
+- The agent list polls the Golem server's REST API. The consoles are a bash session and the REPL from the saved state.
 - `window.tryGolem` lets a visitor's own coding agent use the VM. `site/public/llms.txt` documents it.
 
 `effect/ui` is experimental and unkernel is a prerelease, so both are pinned to exact versions.

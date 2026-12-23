@@ -1,21 +1,20 @@
 import { Effect, Layer } from "effect"
 import { Vm } from "./Vm.ts"
 
-interface DeploymentRequest {
-  readonly type: "golem-http"
-  readonly host: string
-  readonly path: string
+interface VmRequest {
+  readonly type: "vm-http"
+  readonly url: string
   readonly method: string
   readonly headers: Array<[string, string]>
   readonly body: ArrayBuffer | undefined
 }
 
-/** Answers the requests that sw.js receives for the VM's HTTP deployments. */
+/** Answers the requests that sw.js receives for servers inside the VM. */
 export const RelayLive = Layer.effectDiscard(Effect.gen(function*() {
   const vm = yield* Vm
   const services = yield* Effect.context<never>()
 
-  const answer = Effect.fnUntraced(function*(request: DeploymentRequest, port: MessagePort) {
+  const answer = Effect.fnUntraced(function*(request: VmRequest, port: MessagePort) {
     port.postMessage({ type: "accept" })
     const aborted = new AbortController()
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
@@ -32,15 +31,15 @@ export const RelayLive = Layer.effectDiscard(Effect.gen(function*() {
         port.postMessage({ type: "error", message: String(error) })
       }
     }
-    const { host, path, method, headers, body } = request
-    const response = yield* vm.request(host, path, { method, headers, signal: aborted.signal, ...(body ? { body } : {}) })
+    const { url, method, headers, body } = request
+    const response = yield* vm.request(url, { method, headers, signal: aborted.signal, ...(body ? { body } : {}) })
     reader = response.body?.getReader()
     port.postMessage({ type: "head", status: response.status, headers: [...response.headers], empty: !reader })
   })
 
-  const onMessage = ({ data, ports }: MessageEvent<DeploymentRequest>) => {
+  const onMessage = ({ data, ports }: MessageEvent<VmRequest>) => {
     const port = ports[0]
-    if (data?.type !== "golem-http" || !port) return
+    if (data?.type !== "vm-http" || !port) return
     Effect.runForkWith(services)(answer(data, port).pipe(
       Effect.catch((error) => Effect.sync(() => port.postMessage({ type: "error", message: String(error.cause) })))
     ))
