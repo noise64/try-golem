@@ -40,7 +40,12 @@ const show = Effect.fnUntraced(function*(node: HTMLElement, pty: Pty) {
     }),
     (observer) => Effect.sync(() => observer.disconnect())
   )
-  terminal.onResize(({ cols, rows }) => pty.resize(cols, rows))
+  // Once a drag of a divider pauses: programs in the VM redraw for every size they are told.
+  let resized: ReturnType<typeof setTimeout> | undefined
+  terminal.onResize(({ cols, rows }) => {
+    clearTimeout(resized)
+    resized = setTimeout(() => pty.resize(cols, rows), 120)
+  })
   terminal.onData((data) => void pty.write(data))
   pty.resize(terminal.cols, terminal.rows)
   yield* Effect.forkScoped(Effect.promise(() => pty.output.pipeTo(new WritableStream({ write: (bytes) => terminal.write(bytes) }))))

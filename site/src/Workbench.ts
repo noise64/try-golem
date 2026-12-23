@@ -3,6 +3,7 @@ import { AsyncResult } from "effect/reactivity"
 import { UiSchema, Mount } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { ListAgents, RefreshAgents, type Agent } from "./Agents.ts"
+import { dividers, ResizeParts } from "./Dividers.ts"
 import { AdaptViewer, OpenOplog, oplogMessages } from "./Oplog.ts"
 import { agentPrompt, Arrow, Brand, Links } from "./Shared.ts"
 import { AttachRepl, AttachShell, Console, TypeLine } from "./Terminals.ts"
@@ -177,6 +178,11 @@ export const Workbench = Html.component({
           AttachShell().pipe(Mount.map((busy) => WorkbenchMessage.ChangedShell({ busy })))
         ),
         h.div.class("terminal").attr("data-console", "repl").attr("hidden", model.console === "repl" ? undefined : "").onMount(AttachRepl())
+      ),
+      dividers.map(({ name, label, vertical }) =>
+        h.div.key(name).class(`divider of-${name}`)
+          .attrs({ role: "separator", tabindex: "0", title: "Drag to resize, double-click to reset", "aria-label": label, "aria-orientation": vertical ? "vertical" : "horizontal" })
+          .onMount(ResizeParts({ name }))
       ),
       h.div.class("panetabs").children(PaneTabs("Parts of the workbench", panes, model.pane))
     )

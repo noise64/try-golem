@@ -34,7 +34,13 @@
 
 .workbench {
   display: grid;
-  grid-template: "top top top" auto "side app oplog" minmax(0, 1.5fr) "side console console" minmax(0, 1fr) / 312px minmax(0, 1fr) minmax(0, 1.25fr);
+  /* The dividers set --side, --page (the end of the web page) and --console, as shares of the whole. */
+  --left: max(220px, var(--side, 312px));
+  grid-template:
+    "top top top" auto
+    "side app oplog" minmax(0, 1fr)
+    "side console console" max(110px, var(--console, 38%)) /
+    var(--left) clamp(200px, var(--page, calc(var(--left) + (100% - var(--left)) * 0.445)) - var(--left), 100% - var(--left) - 260px) minmax(0, 1fr);
   font-size: 14px;
 }
 .workbench .topbar { grid-area: top; }
@@ -92,6 +98,23 @@ pre.empty { overflow: auto; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
 .terminal .xterm { height: 100%; padding: 12px 6px 10px 16px; letter-spacing: 0; }
 .terminal .xterm .xterm-viewport { background-color: var(--code); }
 
+/* Each lies over the line between two parts, and is wider than the line so that it is easy to grab. */
+.divider { --hit: 9px; position: relative; z-index: 2; touch-action: none; user-select: none; }
+.divider.of-side, .divider.of-page { justify-self: end; width: var(--hit); margin-right: calc(var(--hit) / -2); cursor: col-resize; }
+.divider.of-side { grid-area: side; }
+.divider.of-page { grid-area: app; }
+.divider.of-console { display: block; grid-area: console; align-self: start; width: 100%; height: var(--hit); margin-top: calc(var(--hit) / -2); background: none; cursor: row-resize; }
+.divider::after { content: ""; position: absolute; inset: 0 calc(50% - 1.5px); background: var(--orange); opacity: 0; transition: opacity 0.15s; }
+.divider.of-console::after { inset: calc(50% - 1.5px) 0; }
+.divider:hover::after, .divider:focus-visible::after, .workbench[data-resizing="side"] .divider.of-side::after,
+.workbench[data-resizing="page"] .divider.of-page::after, .workbench[data-resizing="console"] .divider.of-console::after { opacity: 1; }
+.divider:focus-visible { outline: none; }
+/* The frames would take the pointer from a drag. */
+.workbench[data-resizing] iframe { pointer-events: none; }
+.workbench[data-resizing] { cursor: col-resize; user-select: none; }
+.workbench[data-resizing="console"] { cursor: row-resize; }
+@media (pointer: coarse) { .divider { --hit: 22px; } }
+
 .maintabs nav, .panetabs nav { display: flex; }
 .maintabs button, .panetabs button { color: var(--muted); font-weight: 500; }
 .maintabs button { padding: 11px 16px 10px; border-bottom: 2px solid transparent; }
@@ -99,7 +122,8 @@ pre.empty { overflow: auto; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
 
 /* One view beside the agents. */
 @media (max-width: 1239px) {
-  .workbench { grid-template: "top top" auto "side tabs" auto "side main" minmax(0, 1.5fr) "side console" minmax(0, 1fr) / 280px minmax(0, 1fr); }
+  .workbench { --left: max(220px, var(--side, 280px)); grid-template: "top top" auto "side tabs" auto "side main" minmax(0, 1fr) "side console" max(110px, var(--console, 38%)) / var(--left) minmax(0, 1fr); }
+  .divider.of-page { display: none; }
   .maintabs { display: block; grid-area: tabs; border-bottom: 1px solid var(--rule); }
   .view.app, .view.oplog { grid-area: main; border-left: 0; }
   .workbench[data-main="app"] .view.oplog, .workbench[data-main="oplog"] .view.app { display: none; }
@@ -108,7 +132,7 @@ pre.empty { overflow: auto; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
 /* One part at a time. */
 @media (max-width: 860px) {
   .workbench { grid-template: "top" auto "main" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); font-size: 15px; }
-  .topbar nav, .maintabs { display: none; }
+  .topbar nav, .maintabs, .divider { display: none; }
   .topbar .live { margin-left: auto; font-size: 0; gap: 0; }
   .topbar .live::after { content: "Running"; font-size: 13px; padding-left: 10px; }
   .side, .console, .view.app, .view.oplog { grid-area: main; border: 0; }
