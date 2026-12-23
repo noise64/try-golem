@@ -12,6 +12,7 @@ iframe { display: block; width: 100%; height: 280px; border: 1px solid #dfe3e8; 
 pre { height: 230px; margin: 0.75rem 0 0; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 button { font: inherit; min-height: 44px; padding: 0.25rem 0.9rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+footer { font-size: 0.85rem; color: #57606a; }
 .panels { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 .terminal { height: 320px; background: #000; overflow: hidden; }
 /* The fit addon subtracts the terminal's own padding, not its parent's. */

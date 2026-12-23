@@ -6,7 +6,7 @@ import { createServer } from "node:http"
 import { join, normalize } from "node:path"
 
 const root = new URL("..", import.meta.url).pathname
-const types = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", wasm: "application/wasm" }
+const types = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", wasm: "application/wasm", txt: "text/plain; charset=utf-8" }
 const port = Number(process.argv[2] ?? process.env.PORT ?? 8080)
 createServer((request, response) => {
   const path = normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname))

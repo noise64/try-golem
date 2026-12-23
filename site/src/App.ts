@@ -138,6 +138,10 @@ const AppNoDeps = Html.component({
         h.p("Give this prompt to an agent whose browser tool can run JavaScript in a tab:"),
         h.blockquote(agentPrompt),
         h.p("Agents: this page has a JavaScript API. Run ", h.code("await tryGolem.ready"), ", then read ", h.code("tryGolem.help"), ". The same text is in ", h.a.attr("href", "./llms.txt").children("llms.txt"), ".")
+      ),
+      h.footer(
+        "The VM is ", h.a.attr("href", "https://github.com/pithings/unkernel").children("unkernel"), ", which includes the Linux kernel. ",
+        h.a.attr("href", "./licenses/unkernel.txt").children("Licenses and sources")
       )
     )
 })

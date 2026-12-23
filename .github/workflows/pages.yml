@@ -1,0 +1,56 @@
+name: Publish the site
+
+on:
+  push:
+    branches: [main, counter-demo]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Reuse the VM if nothing in it changed
+        id: vm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build/site
+          key: vm-${{ hashFiles('app/**', 'vm/**', 'pnpm-lock.yaml') }}
+      - name: Build the VM
+        if: steps.vm.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq erofs-utils
+          CHECK=$PWD/vm/check-http.sh pnpm vm:prepare
+          CHROME=$(command -v google-chrome) pnpm vm:bake
+      - run: pnpm build
+      - run: mv .build/site dist/vm && chmod -R a+rX dist && du -sh dist
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

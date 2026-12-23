@@ -29,6 +29,11 @@ beside it, and `site/serve.mjs` serves that from `.build/site/`. A host must sup
 `vm:bake` spends most of its time compiling the app. `KEEP_CACHE=1` reuses the compiled code of the last bake, which is
 only valid when `vm:prepare` has not run since.
 
+## Publish
+
+`.github/workflows/pages.yml` builds everything on GitHub and publishes it to GitHub Pages. It builds the VM again only when
+`app/`, `vm/` or the lockfile changes. The page asks search engines not to list it.
+
 ## How it works
 
 - `site/public/sw.js` adds the cross-origin isolation headers that the VM's shared memory needs, so any static host works.

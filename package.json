@@ -8,7 +8,7 @@
     "vm:prepare": "vm/prepare-app.sh .build",
     "vm:bake": "node vm/bake/bake.mjs .build",
     "dev": "vite site",
-    "build": "tsc -p site && vite build site",
+    "build": "tsc -p site && vite build site && node site/licenses.mjs",
     "preview": "node site/serve.mjs"
   },
   "dependencies": {
