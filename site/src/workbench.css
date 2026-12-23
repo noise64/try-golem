@@ -8,7 +8,7 @@
 .live { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 400; }
 .live::before { content: ""; flex: none; width: 8px; height: 8px; background: #236746; transform: rotate(45deg); }
 
-/* Only opacity and transform move here: the browser keeps drawing them while the page's thread unpacks the machine. */
+/* Only opacity and transform move here: the browser keeps drawing them while the page's thread is busy. */
 @keyframes pulse { from { opacity: 1; } to { opacity: 0.2; } }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .boot { display: grid; grid-template-rows: auto 1fr; }

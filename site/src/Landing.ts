@@ -26,7 +26,7 @@ export const landingView = <M>(h: Html.H<M>, { start, failure }: { readonly star
           h.p.class("lead").children("A real Golem server runs in a small Linux machine inside this page. There is nothing to install and no account to create."),
           failure === undefined ? null : h.p.class("failure").attr("role", "alert").children(`Golem did not start. ${failure}`),
           h.button.class("button orange").on("click", start).children(failure === undefined ? "Start Golem" : "Try again", Arrow(h, "→")),
-          h.p.class("fine").children("Downloads about 200 MB the first time and needs about 3 GB of memory, so some phones cannot run it.")
+          h.p.class("fine").children("Downloads about 200 MB the first time and needs at least 1.5 GB of memory, so some phones cannot run it.")
         ),
         h.img.class("guardian").attr("src", guardian).attr("alt", "The Golem mascot holds a floating orange cube above the mountains.")
       ),

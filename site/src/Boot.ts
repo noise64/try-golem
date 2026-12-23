@@ -4,7 +4,6 @@ import { Brand, Kicker } from "./Shared.ts"
 
 const labels: Record<Progress["step"], string> = {
   download: "Download the saved machine",
-  unpack: "Unpack its memory",
   start: "Resume Linux and Golem",
   connect: "Connect the terminals"
 }
@@ -14,7 +13,7 @@ export const bootView = <M>(h: Html.H<M>, { step, loaded, total, kept }: Progres
   const current = steps.indexOf(step)
   const known = step === "download" && total > 0
   // The download is most of the wait, so it gets most of the bar.
-  const share = known ? 0.8 * loaded / total : [0, 0.82, 0.9, 0.97][current]!
+  const share = known ? 0.88 * loaded / total : [0, 0.9, 0.97][current]!
   return h.div.class("boot").children(
     h.header.class("topbar").children(Brand(h, 104)),
     h.main.attr("aria-busy", "true").children(

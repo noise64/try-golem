@@ -1,7 +1,8 @@
 import { Context, Effect, Layer, Schema } from "effect"
-import { createKernel, decodeSnapshot } from "unkernel"
+import { createKernel } from "unkernel"
 import type { Pty } from "unkernel"
 import type { Progress } from "./Progress.ts"
+import { openSnapshot } from "./Snapshot.ts"
 
 export class VmError extends Schema.TaggedError<VmError>()("VmError", { cause: Schema.Defect() }) {}
 
@@ -60,9 +61,6 @@ const counting = (report: (loaded: number) => void) => {
   })
 }
 
-/** Lets the browser draw the step that was just reported before work that blocks the page. */
-const painted = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
-
 const shellSetup = `
 PS1='\\[\\e]133;A\\a\\]\\[\\e[38;2;252;175;129m\\]golem\\[\\e[0m\\] \\[\\e[90m\\]\\W\\[\\e[0m\\] \\[\\e[38;2;255;100;40m\\]❯\\[\\e[0m\\] '
 PS0='\\e]133;C\\a'
@@ -96,16 +94,11 @@ export class Vm extends Context.Service<Vm, {
         const files = await (await load("vm.json")).json() as Files
         const { response: saved, kept } = await loadKept(files.snapshot.path)
         const total = Number(saved.headers.get("content-length"))
-        const bytes = await new Response(
-          saved.body.pipeThrough(counting((loaded) => report({ step: "download", loaded, total, kept }))).pipeThrough(new DecompressionStream("gzip"))
-        ).arrayBuffer()
-        report({ step: "unpack", loaded: 0, total: 0, kept })
-        await painted()
-        return { kept, disk: files.disk, snapshot: decodeSnapshot(new Uint8Array(bytes)) }
+        const memory = saved.body.pipeThrough(counting((loaded) => report({ step: "download", loaded, total, kept }))).pipeThrough(new DecompressionStream("gzip"))
+        return { disk: files.disk, snapshot: await openSnapshot(memory, () => report({ step: "start", loaded: 0, total: 0, kept })), kept }
       })
       const [session] = snapshot.ttys ?? []
       if (!session) return yield* Effect.die(new Error("The saved VM has no REPL session"))
-      report({ step: "start", loaded: 0, total: 0, kept })
       const kernel = yield* Effect.acquireRelease(
         attempt(() =>
           createKernel({
