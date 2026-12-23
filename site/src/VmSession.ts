@@ -1,5 +1,4 @@
 import { Context, Deferred, Effect, Layer, SubscriptionRef } from "effect"
-import { AgentApiLive } from "./AgentApi.ts"
 import { continues, isolate, remember } from "./Isolation.ts"
 import { Status } from "./Progress.ts"
 import { RelayLive } from "./Relay.ts"
@@ -39,10 +38,8 @@ export class VmSession extends Context.Service<VmSession, {
         Effect.catch((error) => failed("cause" in error ? error.cause : error)),
         Effect.catchDefect(failed)
       ))
-      const session = VmSession.of({ status, start, vm: Deferred.await(vm) })
-      yield* Layer.buildWithScope(AgentApiLive.pipe(Layer.provide(Layer.succeed(VmSession, session))), scope)
       if (continues) yield* Effect.forkScoped(start)
-      return session
+      return VmSession.of({ status, start, vm: Deferred.await(vm) })
     })
   )
 }

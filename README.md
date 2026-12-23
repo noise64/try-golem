@@ -40,6 +40,11 @@ tag, such as `v0.1.0`. It builds the VM again only when `app/`, `vm/` or the loc
 - The same service worker serves the app's HTTP deployment at `http/counter.localhost/` below the page. It passes each
   request to the page, and the page sends it to port 9006 in the VM. Any other server in the VM is at `port/<port>/`.
 - The oplog view is Golem's own viewer, `golem agent oplog <agent> --serve`. The page restyles it and turns on its follow mode.
+- The file list and the editor work on the app's directory in the VM. Deploy saves every file and runs `golem deploy --yes`
+  in the shell. A change to the web files deploys in about 10 seconds, and a change to the code in about 10 minutes.
+- Golem 1.6.5 compiles a component again for each revision, even when its code did not change. The page avoids this: it gives
+  the new revision the compiled code of an earlier one with the same hash.
+- The browser keeps the downloaded VM in its cache storage, so a return visit does not download it again.
 - The agent list polls the Golem server's REST API. The consoles are a bash session and the REPL from the saved state.
 - `window.tryGolem` lets a visitor's own coding agent use the VM. `site/public/llms.txt` documents it.
 

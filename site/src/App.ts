@@ -1,8 +1,12 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { AgentApiLive } from "./AgentApi.ts"
 import { ListAgents } from "./Agents.ts"
 import { bootView } from "./Boot.ts"
+import { ReuseCompiledCode } from "./CompiledCode.ts"
+import { ListFiles, ReadFile, SaveFile } from "./Files.ts"
+import { GolemApi } from "./GolemApi.ts"
 import { landingView } from "./Landing.ts"
 import { OpenOplog } from "./Oplog.ts"
 import { Status } from "./Progress.ts"
@@ -48,5 +52,8 @@ const AppNoDeps = Html.component({
 })
 
 export const App = AppNoDeps.pipe(
-  Component.provide(Layer.mergeAll(StartVm.layer, TypeLine.layer, ListAgents.layer, OpenOplog.layer).pipe(Layer.provideMerge(VmSession.layer)))
+  Component.provide(Layer.mergeAll(StartVm.layer, TypeLine.layer, ListAgents.layer, OpenOplog.layer, ListFiles.layer, ReadFile.layer, SaveFile.layer, ReuseCompiledCode.layer, AgentApiLive).pipe(
+    Layer.provide(GolemApi.layer),
+    Layer.provideMerge(VmSession.layer)
+  ))
 )

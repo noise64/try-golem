@@ -65,6 +65,13 @@
 .agent .running::before { background: var(--orange); }
 .agent .failed::before, .agent .exited::before { background: var(--ember); }
 
+.files { list-style: none; font: 12.5px/1.4 var(--mono); letter-spacing: 0; }
+.files .directory, .files button { display: block; width: 100%; padding: 5px 8px; text-align: left; border-radius: 5px; }
+.files .directory { color: var(--muted); }
+.files button:hover { background: #f1efe7; }
+.files button[aria-current] { background: #ffe9dc; }
+.unsaved { color: var(--ember); }
+
 .guide { display: grid; gap: 18px; list-style: none; }
 .guide h3 { font-size: 15px; letter-spacing: -0.015em; }
 .guide p { margin-top: 3px; }
@@ -77,9 +84,19 @@ summary { padding: 14px 0 0; font-weight: 500; cursor: pointer; }
 details[open] summary { margin-bottom: 10px; }
 .side blockquote { margin: 10px 0 0; padding: 14px; font-size: 13px; }
 
-.view { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
+.view { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; }
 .view .title { padding: 0 16px; border-bottom: 1px solid var(--rule); }
-.view.app { grid-area: app; }
+.view.app, .view.code { grid-area: app; }
+.workbench[data-left="app"] .view.code, .workbench[data-left="code"] .view.app { display: none; }
+.lefttabs nav { display: flex; gap: 16px; }
+.lefttabs button { height: 44px; padding-top: 2px; color: var(--muted); font: 500 11px/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; border-bottom: 2px solid transparent; }
+.lefttabs button:hover { color: var(--ink); }
+.lefttabs button[aria-current] { color: var(--ink); border-color: var(--orange); }
+.quiet:disabled { color: #a9a79e; }
+.editing { display: flex; flex-direction: column; min-height: 0; }
+.editing .failure { padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.editing .empty { margin: auto; }
+.editor { flex: 1; min-width: 0; min-height: 0; }
 .view.oplog { grid-area: oplog; border-left: 1px solid var(--rule); }
 .where { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font: 12px var(--mono); letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 .view iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--paper); }
@@ -125,9 +142,9 @@ pre.empty { overflow: auto; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
   .workbench { --left: max(220px, var(--side, 280px)); grid-template: "top top" auto "side tabs" auto "side main" minmax(0, 1fr) "side console" max(110px, var(--console, 38%)) / var(--left) minmax(0, 1fr); }
   .divider.of-page { display: none; }
   .maintabs { display: block; grid-area: tabs; border-bottom: 1px solid var(--rule); }
-  .view.app, .view.oplog { grid-area: main; border-left: 0; }
-  .workbench[data-main="app"] .view.oplog, .workbench[data-main="oplog"] .view.app { display: none; }
-  .view .title h2 { display: none; }
+  .workbench .view { grid-area: main; border-left: 0; }
+  .workbench:not([data-main="app"]) .view.app, .workbench:not([data-main="code"]) .view.code, .workbench:not([data-main="oplog"]) .view.oplog { display: none; }
+  .view .title h2, .lefttabs { display: none; }
 }
 /* One part at a time. */
 @media (max-width: 860px) {
@@ -135,10 +152,10 @@ pre.empty { overflow: auto; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
   .topbar nav, .maintabs, .divider { display: none; }
   .topbar .live { margin-left: auto; font-size: 0; gap: 0; }
   .topbar .live::after { content: "Running"; font-size: 13px; padding-left: 10px; }
-  .side, .console, .view.app, .view.oplog { grid-area: main; border: 0; }
+  .side, .console, .workbench .view { grid-area: main; border: 0; }
   .workbench:not([data-pane="agents"]) .side, .workbench:not([data-pane="app"]) .view.app,
-  .workbench:not([data-pane="oplog"]) .view.oplog, .workbench:not([data-pane="console"]) .console { display: none; }
-  .workbench[data-pane="app"] .view.app, .workbench[data-pane="oplog"] .view.oplog { display: grid; }
+  .workbench:not([data-pane="code"]) .view.code, .workbench:not([data-pane="oplog"]) .view.oplog,
+  .workbench:not([data-pane="console"]) .console { display: none; }
   .panetabs { display: block; grid-area: tabs; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--rule); }
   .panetabs button { flex: 1; min-height: 50px; font-size: 13px; border-top: 2px solid transparent; }
   .panetabs button[aria-current] { color: var(--ink); border-color: var(--orange); }

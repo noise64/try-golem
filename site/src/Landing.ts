@@ -42,7 +42,7 @@ export const landingView = <M>(h: Html.H<M>, { start, failure }: { readonly star
           Kicker(h).children("What is real"),
           h.h2("The released server, saved mid-run"),
           h.p("This is Golem 1.6.5 for Arm Linux, unchanged. To start quickly, the page restores a machine that we saved with Golem running and the counter already deployed."),
-          h.p("Your changes stay in this tab, and a reload starts over. You can edit and deploy the app too, but compiling it in a browser takes about 10 minutes.")
+          h.p("Your changes stay in this tab, and a reload starts over. You can edit the app here and deploy it too: about 10 seconds for its web page, and about 10 minutes for its code, which the browser has to compile.")
         ),
         h.section.attr("id", "for-agents").children(
           Kicker(h).children("For coding agents"),

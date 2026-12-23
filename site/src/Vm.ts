@@ -7,6 +7,8 @@ export class VmError extends Schema.TaggedError<VmError>()("VmError", { cause: S
 
 const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new VmError({ cause }) })
 
+const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`
+
 const appDirectory = "/opt/try-golem/app"
 
 /** Written by vm/bake/bake.mjs. */
@@ -73,6 +75,11 @@ alias ls='ls --color=auto' ll='ls -lA --color=auto' grep='grep --color=auto'
 export class Vm extends Context.Service<Vm, {
   /** Runs a command to its end, without a terminal. */
   run(command: string, input?: string): Effect.Effect<{ stdout: string; stderr: string; exitCode: number | null }, VmError>
+  /** Runs a command and gives what it printed. It fails if the command does. */
+  output(command: string, input?: string): Effect.Effect<string, VmError>
+  /** Relative paths start at the app's directory. */
+  readFile(path: string): Effect.Effect<string, VmError>
+  writeFile(path: string, text: string): Effect.Effect<void, VmError>
   /** Starts a program on a terminal of its own. */
   spawn(file: string, args: ReadonlyArray<string>, env?: Record<string, string>): Effect.Effect<Pty, VmError>
   /** Requests a URL whose host is resolved inside the VM. */
@@ -118,12 +125,20 @@ export class Vm extends Context.Service<Vm, {
         attempt(() => kernel.attach(session)),
         spawn("bash", ["-c", `exec bash --rcfile <(printf %s "$SHELL_SETUP")`], { SHELL_SETUP: shellSetup })
       ], { concurrency: "unbounded" })
+      const run: Vm["Service"]["run"] = (command, input) =>
+        attempt(() => kernel.exec("bash", ["-c", command], { user: "root", cwd: appDirectory, ...(input === undefined ? {} : { input }) }))
+      const output: Vm["Service"]["output"] = (command, input) =>
+        run(command, input).pipe(Effect.flatMap(({ exitCode, stdout, stderr }) =>
+          exitCode === 0 ? Effect.succeed(stdout) : Effect.fail(new VmError({ cause: new Error(stderr.trim() || `exit code ${exitCode}`) }))
+        ))
       return Vm.of({
+        run,
+        output,
+        readFile: (path) => output(`cat -- ${quote(path)}`),
+        writeFile: (path, text) => Effect.asVoid(output(`cat > ${quote(path)}`, text)),
         repl,
         shell,
         spawn,
-        run: (command, input) =>
-          attempt(() => kernel.exec("bash", ["-c", command], { user: "root", cwd: appDirectory, ...(input === undefined ? {} : { input }) })),
         request: (url, init) => attempt(() => kernel.fetch(url, init))
       })
     })

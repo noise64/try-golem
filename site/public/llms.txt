@@ -28,5 +28,5 @@ Commands to start with:
 
 HTTP routes: GET /counters/{name}/value, POST /counters/{name}/increment, GET /app
 
-Deploying an edit with `golem deploy --yes` takes about 10 minutes, because the VM builds and compiles the component itself.
-The deployed version keeps working meanwhile.
+Deploying with `golem deploy --yes` takes about 10 seconds after an edit in web/ only. After an edit in src/ it takes about
+10 minutes, because the VM builds and compiles the component itself. The deployed version keeps working meanwhile.
